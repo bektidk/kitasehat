@@ -482,15 +482,28 @@ const PAGES = {
     const { list } = await api('antrean', {});
 
     const cards = list.map(item => {
+      const hasActiveExam = list.some(
+        row => row.jadwalId === item.jadwalId && row.status === 'Diperiksa'
+      );
+      const nextWaiting = !hasActiveExam
+        ? list
+            .filter(row => row.jadwalId === item.jadwalId && row.status === 'Menunggu' && row.terverifikasi)
+            .sort((a, b) => a.nomorUrut - b.nomorUrut)[0]
+        : null;
+
       const isExamOpen = state.open === item.id && item.status === 'Diperiksa';
       let actionHtml = '';
 
       if (item.status === 'Menunggu') {
-        actionHtml = item.terverifikasi
-          ? `<button class="btn block" data-act="periksa" data-id="${item.id}">Mulai Periksa</button>`
-          : '<p class="msg warn" style="margin-top:.5rem">Menunggu verifikasi petugas</p>';
+        if (!item.terverifikasi) {
+          actionHtml = '<p class="msg warn" style="margin-top:.5rem">Menunggu verifikasi petugas</p>';
+        } else if (nextWaiting?.id === item.id) {
+          actionHtml = `<button class="btn block" data-act="periksa" data-id="${item.id}">Mulai Diperiksa</button>`;
+        } else {
+          actionHtml = '<p class="msg warn" style="margin-top:.5rem">Menunggu giliran pemeriksaan</p>';
+        }
       } else if (item.status === 'Diperiksa' && !isExamOpen) {
-        actionHtml = `<button class="btn alt block" data-act="buka" data-id="${item.id}">Isi Rekam Medis</button>`;
+        actionHtml = `<button class="btn block" data-act="buka" data-id="${item.id}">Mulai Periksa</button>`;
       }
 
       const formHtml = isExamOpen ? `
